@@ -46,11 +46,11 @@ try {
   ok(await page.locator('button:has-text("Download .nc")').isEnabled(), 'download is enabled')
   ok(/Estimated cycle time \d+:\d\d/.test(await page.locator('text=Estimated cycle time').innerText()), 'cycle time is shown')
 
-  const before = await page.locator('.step-what').innerText()
+  // Watch the clock, not the step text: the first step (a 4 s tool change) can outlast the wait.
+  const before = await page.locator('.time').innerText()
   await page.waitForTimeout(2500)
-  const after = await page.locator('.step-what').innerText()
-  const time = await page.locator('.time').innerText()
-  ok(before !== after && !time.startsWith('0:00 '), `playback starts by itself and advances (${before} -> ${after}, ${time})`)
+  const after = await page.locator('.time').innerText()
+  ok(before !== after && !after.startsWith('0:00 '), `playback starts by itself and advances (${before} -> ${after})`)
   await page.click('summary:has-text("G-code")')
   ok((await page.locator('pre span.active').count()) === 1, 'the running G-code line is highlighted')
   ok((await page.locator('.step-line').innerText()).startsWith('N'), 'the step shows its G-code line')
