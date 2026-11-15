@@ -209,13 +209,13 @@ def _target(words, absolute, axis, current):
 if __name__ == "__main__":
     from pathlib import Path
 
-    from hole_cam.data import load_data
+    from hole_cam.data import MACHINE
 
     ctx = {}
     if len(sys.argv) > 2:
         from hole_cam.holes import find_holes
         ctx = context_for(find_holes(sys.argv[2]))
-    found = check(Path(sys.argv[1]).read_text(), load_data("machine.json"), **ctx)
+    found = check(Path(sys.argv[1]).read_text(), MACHINE, **ctx)
     for f in found:
         print(f"line {f['line']}: [{f['check']}] {f['message']}")
     print("OK: no problems found" if not found else f"{len(found)} problem(s)")

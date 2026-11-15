@@ -6,10 +6,11 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 from test_api import MIXED as MIXED_STEP
-from test_planner import GOOD, MACHINE, MATERIALS, MIXED, TOOLS, FakeClient
+from test_planner import GOOD, MIXED, FakeClient
 
 from hole_cam.api import anthropic_client, app
 from hole_cam.checks import check
+from hole_cam.data import MACHINE, MATERIALS, TOOLS
 from hole_cam.gcode import generate
 from hole_cam.planner import drawing_callouts, offered_tools, plan_job, validate
 

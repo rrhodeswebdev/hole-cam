@@ -16,7 +16,7 @@ from pathlib import Path
 
 import anthropic
 
-from hole_cam.data import load_data
+from hole_cam.data import MACHINE, MATERIALS, TOOLS
 from hole_cam.gcode import tip_depth
 
 MODEL = "claude-opus-5-5"
@@ -93,7 +93,7 @@ def plan_schema(tools):
     }
 
 
-def _job(found, material, tools, machine):
+def _job_prompt(found, material, tools, machine):
     # Give hole heights in program coordinates (G54 Z0 = part top) so they match the machine note;
     # model coordinates made Claude warn that every depth would be off.
     z0 = found["part"]["top_z"]
@@ -152,7 +152,7 @@ def plan_job(found, material, tools, machine, client=None, drawing=None):
     """Ask Claude for a plan; retry once if validation rejects it. drawing: the PDF's bytes, if there is one.
     Returns {plan, errors}."""
     offered = offered_tools(found, tools)
-    content = "Plan this job:\n" + _job(found, material, offered, machine)
+    content = "Plan this job:\n" + _job_prompt(found, material, offered, machine)
     return _ask(client, SYSTEM, _with_drawing(content, drawing), plan_schema(offered), found, tools, machine)
 
 
@@ -162,7 +162,7 @@ def revise_plan(found, material, tools, machine, plan, request, client=None, dra
     schema = plan_schema(offered)
     schema["properties"]["summary"] = {"type": "string"}
     schema["required"].append("summary")
-    content = (f"The job:\n{_job(found, material, offered, machine)}\n\nCurrent plan:\n{json.dumps(plan, indent=1)}"
+    content = (f"The job:\n{_job_prompt(found, material, offered, machine)}\n\nCurrent plan:\n{json.dumps(plan, indent=1)}"
                f"\n\nThe machinist asks:\n{request}")
     result = _ask(client, SYSTEM + REVISE, _with_drawing(content, drawing), schema, found, tools, machine)
     return {**result, "summary": result["plan"].pop("summary")}
@@ -391,7 +391,7 @@ if __name__ == "__main__":
     from hole_cam.holes import find_holes
 
     step, mat, *pdf = sys.argv[1:4]
-    result = plan_job(find_holes(step), load_data("materials.json")[mat], load_data("tools.json"), load_data("machine.json"),
+    result = plan_job(find_holes(step), MATERIALS[mat], TOOLS, MACHINE,
                       drawing=Path(pdf[0]).read_bytes() if pdf else None)
     json.dump(result["plan"], sys.stdout, indent=2)
     for line in result["errors"] + result["plan"]["warnings"]:

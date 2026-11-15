@@ -4,9 +4,10 @@ drill and the cycle, and sets the feed from the pitch."""
 import copy
 
 import pytest
-from test_planner import GOOD, MACHINE, MATERIALS, MIXED, TOOLS
+from test_planner import GOOD, MIXED
 
 from hole_cam.checks import check, context_for
+from hole_cam.data import MACHINE, MATERIALS, TOOLS
 from hole_cam.gcode import generate
 from hole_cam.planner import drawing_callouts, validate
 

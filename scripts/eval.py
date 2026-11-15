@@ -20,16 +20,14 @@ from types import SimpleNamespace
 
 import anthropic
 
-from hole_cam.checks import check, context_for
-from hole_cam.data import load_data
-from hole_cam.gcode import generate
+from hole_cam.data import MACHINE, MATERIALS, TOOLS
+from hole_cam.gcode import checked_program
 from hole_cam.holes import find_holes
 from hole_cam.planner import drawing_callouts, plan_job
 
 ROOT = Path(__file__).resolve().parent.parent
 FIX = ROOT / "fixtures"
 RESULTS = ROOT / "evals" / "results"
-TOOLS, MATERIALS, MACHINE = load_data("tools.json"), load_data("materials.json"), load_data("machine.json")
 MATERIAL = MATERIALS["6061"]
 
 # $ per million tokens (input, output), first-party list prices.
@@ -129,8 +127,7 @@ def score_run(case, found, result, calls, truth=None, reference=None):
     plan, errors = result["plan"], result["errors"]
     safe = False
     if not errors:
-        gcode = generate(found, plan, TOOLS, MATERIAL, MACHINE, name=case)
-        safe = not check(gcode, MACHINE, **context_for(found))
+        safe = not checked_program(found, plan, TOOLS, MATERIAL, MACHINE, name=case)[1]
     return {**rec, "valid_first": not errors and len(calls) == 1, "valid": not errors, "safe": safe,
             "errors": errors, "ops": ops(plan),
             "matches_reference": ops(plan) == ops(reference) if reference else None,

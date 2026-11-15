@@ -1,7 +1,7 @@
 // The results panel: the holes found, what was read off the drawing, the plan, and the program with its checks.
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { toolColor } from './colors.ts'
-import { OP_NAMES, clock, fmt, opLabel, toolChanges } from './format.ts'
+import { OP_NAMES, clock, fmt, opDetail, toolChanges } from './format.ts'
 import type { Callout, Job } from './types.ts'
 
 // Plain loop rather than Object.groupBy, which older browsers (before Chrome 117 / Safari 17.4) lack.
@@ -44,7 +44,7 @@ export default function Results({ job, onDownload, activeLine, change }: { job: 
                   <span className="swatch" style={{ background: toolColor(t) }} aria-hidden="true" />
                   <div>
                     <strong>T{t} {OP_NAMES[op.op]}</strong>{' '}
-                    <span className="muted">{op.tool_id} · {opLabel(op, tool_numbers).split(' · ').slice(1).join(' · ')}</span>
+                    <span className="muted">{op.tool_id} · {opDetail(op)}</span>
                     <p className="small">{op.reason}</p>
                   </div>
                 </li>

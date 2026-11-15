@@ -13,6 +13,8 @@ import re
 import sys
 from pathlib import Path
 
+from hole_cam.checks import check, context_for
+
 
 def generate(found, plan, tools, material, machine, name="PART"):
     holes = {h["id"]: h for h in found["holes"]}
@@ -67,6 +69,14 @@ def generate(found, plan, tools, material, machine, name="PART"):
     return "\n".join(out) + "\n"
 
 
+def checked_program(found, plan, tools, material, machine, name="PART"):
+    """generate(), then the safety checks on the result: (gcode, findings, trace). One path for the app and the eval,
+    so "safe" means the same in both."""
+    gcode = generate(found, plan, tools, material, machine, name=name)
+    trace = []
+    return gcode, check(gcode, machine, **context_for(found), trace=trace), trace
+
+
 def tip_depth(op, tool, hole, machine):
     """How far below the hole's top the tool tip goes."""
     if op["op"] == "spot_drill":
@@ -116,9 +126,9 @@ def _f(v):
 
 
 if __name__ == "__main__":
-    from hole_cam.data import load_data
+    from hole_cam.data import MACHINE, MATERIALS, TOOLS
     from hole_cam.holes import find_holes
 
     step, plan_path, mat = sys.argv[1:4]
-    print(generate(find_holes(step), json.loads(Path(plan_path).read_text()), load_data("tools.json"),
-                   load_data("materials.json")[mat], load_data("machine.json"), name=Path(step).stem), end="")
+    print(generate(find_holes(step), json.loads(Path(plan_path).read_text()), TOOLS, MATERIALS[mat], MACHINE,
+                   name=Path(step).stem), end="")

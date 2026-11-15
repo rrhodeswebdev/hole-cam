@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 
 from hole_cam.checks import check, context_for
-from hole_cam.data import load_data
+from hole_cam.data import MACHINE, MATERIALS, TOOLS
 from hole_cam.gcode import generate
 from hole_cam.holes import find_holes
 
@@ -153,11 +153,11 @@ def compare_cuts(found, plan, cut, tools):
 
 
 def main(step, plan_path, material):
-    found, plan, tools = find_holes(step), json.loads(Path(plan_path).read_text()), load_data("tools.json")
+    found, plan, tools = find_holes(step), json.loads(Path(plan_path).read_text()), TOOLS
     plan = plan.get("plan", plan)  # a saved live run keeps the plan under "plan"
-    program = generate(found, plan, tools, load_data("materials.json")[material], load_data("machine.json"), name=Path(step).stem)
+    program = generate(found, plan, tools, MATERIALS[material], MACHINE, name=Path(step).stem)
     # LinuxCNC's G83 comes back down to 0.010" (0.254 mm) above the last peck, fixed; on a Fanuc it's a parameter.
-    machine = {**load_data("machine.json"), "peck_clearance": 0.254}
+    machine = {**MACHINE, "peck_clearance": 0.254}
     trace = []
     findings = check(program, machine, **context_for(found), trace=trace)
     canon, errors = run_rs274(program, tools)

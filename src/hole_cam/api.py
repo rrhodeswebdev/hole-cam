@@ -12,16 +12,14 @@ import anthropic
 from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile
 from fastapi.staticfiles import StaticFiles
 
-from hole_cam.checks import check, context_for
-from hole_cam.data import load_data
-from hole_cam.gcode import generate
+from hole_cam.data import MACHINE, MATERIALS, TOOLS
+from hole_cam.gcode import checked_program
 from hole_cam.holes import load_part, mesh
 from hole_cam.planner import drawing_callouts, plan_job, revise_plan
 
 MAX_UPLOAD = 20 * 1024 * 1024  # bytes, for the part and for the drawing
 MAX_REQUEST = 500  # characters in a plan change request
 WEB = Path(__file__).parents[2] / "web" / "dist"
-TOOLS, MATERIALS, MACHINE = load_data("tools.json"), load_data("materials.json"), load_data("machine.json")
 TOOL_NUMBERS = {t["id"]: t["number"] for t in TOOLS}
 TOOL_INFO = {t["number"]: {k: t.get(k) for k in ("type", "diameter", "point_angle", "flute_length", "pitch")} for t in TOOLS}
 
@@ -133,10 +131,8 @@ def _finish(job, found, result, material, name):
     job.update(plan=result["plan"], plan_errors=result["errors"], drawing=drawing_callouts(result["plan"], MACHINE))
     if result["errors"]:
         return job
-    gcode = generate(found, result["plan"], TOOLS, MATERIALS[material], MACHINE, name=Path(name).stem)
-    trace = []
-    job.update(gcode=gcode, findings=check(gcode, MACHINE, **context_for(found), trace=trace), toolpath=trace,
-               cycle_seconds=round(sum(m["seconds"] for m in trace), 1))
+    gcode, findings, trace = checked_program(found, result["plan"], TOOLS, MATERIALS[material], MACHINE, name=Path(name).stem)
+    job.update(gcode=gcode, findings=findings, toolpath=trace, cycle_seconds=round(sum(m["seconds"] for m in trace), 1))
     job["export_ok"] = not job["findings"]
     return job
 
