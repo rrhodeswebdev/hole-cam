@@ -93,3 +93,17 @@ def test_incremental_move_after_going_home_stays_above_the_part():
     """G91 Z-10. from home is 10 mm below home, still far above the part, not a rapid to Z-10."""
     program = "T1 M06\nG00 G43 H1 Z25. S1000 M03\nG91 G28 Z0.\nG00 Z-10.\nG90\nM30\n"
     assert check(program, MACHINE) == []
+
+
+def test_g91_canned_cycle_measures_r_from_the_start_height_and_z_from_r():
+    # Fanuc G91: R is measured from the height the cycle starts at (Z10 here), Z from R. So R-8. Z-17. is R2. Z-15.
+    program = "T1 M06\nG43 H1 Z10. S1000 M03\nG00 X5. Y5.\n{}\nX15.\nG80\nG90\nM05\nM30\n"
+    absolute = program.format("G90 G98 G81 X5. Y5. Z-15. R2. F100.").replace("X15.", "X15. Y5.")
+    incremental = program.format("G91 G98 G81 X0. Y0. Z-17. R-8. F100.").replace("X15.", "X10.")
+    traces = [], []
+    assert check(absolute, MACHINE, bottom_z=-20, trace=traces[0]) == []
+    assert check(incremental, MACHINE, bottom_z=-20, trace=traces[1]) == []
+    assert traces[0] == traces[1]
+    # R-12. from Z10 is R-2., below the top of the part: a real crash, reported at the real height.
+    crash = check(incremental.replace("R-8.", "R-12."), MACHINE)
+    assert [f["check"] for f in crash] == ["rapid-into-part"] * 2 and "R-2 is below" in crash[0]["message"]

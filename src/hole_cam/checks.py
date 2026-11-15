@@ -61,7 +61,7 @@ def check(program, machine, local_tops=None, bottom_z=None, max_breakthrough=5.0
     z = math.inf  # the machine starts at home, above everything
     absolute, motion, cycle, retract_to_initial = True, 0, None, True
     spindle, tool, pending_tool, offset, offset_missing_flagged = False, None, None, None, False
-    cycle_z = cycle_r = cycle_q = initial_z = feed = None
+    z_word = r_word = cycle_z = cycle_r = cycle_q = initial_z = feed = None
     ended = False
 
     def needs_offset(n):
@@ -149,9 +149,12 @@ def check(program, machine, local_tops=None, bottom_z=None, max_breakthrough=5.0
                 cycle, initial_z = int(code), z
 
         if cycle is not None and ({"X", "Y"} & val.keys() or any(c in CYCLES for c in g)):
-            cycle_z, cycle_r, cycle_q = val.get("Z", cycle_z), val.get("R", cycle_r), val.get("Q", cycle_q)
-            if cycle_z is None or cycle_r is None:
+            z_word, r_word, cycle_q = val.get("Z", z_word), val.get("R", r_word), val.get("Q", cycle_q)
+            if z_word is None or r_word is None:
                 raise ValueError(f"line {n}: G{cycle} has no Z or no R word, so no machine can run it")
+            # Fanuc G91: R is measured from the height the cycle started at, and Z from R.
+            cycle_r = r_word if absolute else initial_z + r_word
+            cycle_z = z_word if absolute else cycle_r + z_word
             nx, ny = _target(val, absolute, "X", x), _target(val, absolute, "Y", y)
             if not spindle:
                 flag(n, "spindle-off-cut", f"G{cycle} drills X{nx:g} Y{ny:g} with the spindle stopped; add M03.")
