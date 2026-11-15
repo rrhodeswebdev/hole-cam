@@ -54,6 +54,14 @@ test('describeSteps calls a move to a spot with no hole "the next position"', ()
   assert.equal(step?.what, 'Moving to the next position')
 })
 
+test('describeSteps names a tool missing from tool_info by its number alone', () => {
+  const steps = describeSteps([{ tool: 9, kind: 'tool_change', line: 1, seconds: 4 }, feed(2, at(2), at(-4), 9)], [hole], toolInfo)
+  assert.deepEqual(steps, [
+    { what: 'Tool change: T9', tool: 'Swapping tools in the spindle' },
+    { what: 'Drilling hole 1', tool: 'T9' },
+  ])
+})
+
 test('stateAt places the tool tip partway through a move, and nowhere during a tool change', () => {
   const events = timeline(toolpath)
   assert.deepEqual(stateAt(events, 7), { i: 3, e: events[3], tip: [10, 10, -1] }) // halfway down the first peck

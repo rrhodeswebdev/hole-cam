@@ -1,12 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { getMaterials, postJob } from './api.ts'
-import ChangePlan, { type Busy, type Revision } from './ChangePlan.tsx'
+import ChangePlan from './ChangePlan.tsx'
 import Results from './Results.tsx'
 import Viewer from './Viewer.tsx'
 import Working from './Working.tsx'
-import type { Job } from './types.ts'
+import type { Busy, Job, Revision } from './types.ts'
 
 type Planned = { file: File; drawing: File | null; material: string }
+
+// The part, its material and the optional drawing, as the API's form fields.
+function jobForm({ file, drawing, material }: Planned) {
+  const body = new FormData()
+  body.append('file', file)
+  body.append('material', material)
+  if (drawing) body.append('drawing', drawing)
+  return body
+}
 
 export default function App() {
   const [materials, setMaterials] = useState<Record<string, string>>({})
@@ -34,10 +43,7 @@ export default function App() {
     setJob(null)
     setActiveLine(null)
     setRevision(null)
-    const body = new FormData()
-    body.append('file', file)
-    body.append('material', material)
-    if (drawing) body.append('drawing', drawing)
+    const body = jobForm({ file, drawing, material })
     try {
       setJob(await postJob('/jobs', body))
       setPlanned({ file, drawing, material })
@@ -52,10 +58,7 @@ export default function App() {
     if (!planned || !job) return false
     setBusy('revise')
     setError(null)
-    const body = new FormData()
-    body.append('file', planned.file)
-    body.append('material', planned.material)
-    if (planned.drawing) body.append('drawing', planned.drawing)
+    const body = jobForm(planned)
     body.append('plan', JSON.stringify(job.plan))
     body.append('request', request)
     try {
@@ -132,7 +135,7 @@ export default function App() {
           // setActiveLine is stable, so the viewer's scene is not rebuilt on every line change
           ? <Viewer job={job} onLine={setActiveLine} />
           : !busy && <div className="empty"><p>Upload a part to see it here with its toolpath.</p></div>}
-        {busy && <Working what={busy} drawing={busy === 'plan' ? drawing : planned?.drawing} />}
+        {busy && <Working what={busy} drawing={Boolean(busy === 'plan' ? drawing : planned?.drawing)} />}
       </main>
     </div>
   )

@@ -191,7 +191,10 @@ def _ask(client, system, content, schema, found, tools, machine):
         )
         if response.stop_reason != "end_turn":
             raise RuntimeError(f"planner stopped early: {response.stop_reason} {response.stop_details or ''}")
-        plan = json.loads(next(b.text for b in response.content if b.type == "text"))
+        try:
+            plan = json.loads(next(b.text for b in response.content if b.type == "text"))
+        except (StopIteration, ValueError) as e:
+            raise RuntimeError("planner returned no readable plan") from e
         result = validate(plan, found, tools, machine)
         if not result["errors"] or attempt == 1:
             return {"plan": plan, **result}

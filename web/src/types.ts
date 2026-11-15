@@ -59,3 +59,9 @@ export type Job = {
   drill_oversize: number
   summary?: string // only from /jobs/revise
 }
+
+// What the page is waiting on, if anything.
+export type Busy = 'plan' | 'revise' | null
+
+// The last plan change: the plan before it (to undo), or why the validator rejected it.
+export type Revision = { request: string; summary: string } & ({ previous: Job } | { errors: string[] })

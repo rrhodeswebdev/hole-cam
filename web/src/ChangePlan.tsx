@@ -1,10 +1,7 @@
 // Changing the plan in plain English: the request box, and what Claude changed or why it was rejected.
 import { useState, type FormEvent } from 'react'
 import { clock, opLabel, toolChanges } from './format.ts'
-import type { Job } from './types.ts'
-
-export type Busy = 'plan' | 'revise' | null
-export type Revision = { request: string; summary: string } & ({ previous: Job } | { errors: string[] })
+import type { Busy, Job, Revision } from './types.ts'
 
 const MAX_REQUEST = 500 // characters; the API's limit too (MAX_REQUEST in api.py)
 const EXAMPLES = ['Do the deep holes first', 'Peck every hole, 2 mm at a time', 'Spot drill 1 mm deep', 'Skip spot drilling to save time']

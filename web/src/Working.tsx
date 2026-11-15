@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { clock } from './format.ts'
 
 // Over the 3D area while Claude works: what's happening and how long it's taken.
-export default function Working({ what, drawing }: { what: 'plan' | 'revise'; drawing?: File | null }) {
+export default function Working({ what, drawing }: { what: 'plan' | 'revise'; drawing: boolean }) {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
     const start = Date.now()

@@ -188,3 +188,12 @@ def test_hole_under_a_drilled_counterbore_needs_no_spot():
     unspotted_first = _ops(("drill", "DRL-9/32IN", 2, 0), ("spot_drill", "SPOT-90-10", 1, 4.5), ("drill", "DRL-7/16IN", 1, 0))
     errors = validate(unspotted_first, _counterbored(), TOOLS, MACHINE)["errors"]
     assert any("hole 2 is drilled before it is spotted" in e for e in errors)
+
+
+@pytest.mark.parametrize("content", [[], [SimpleNamespace(type="text", text="not json")]], ids=["no text", "bad json"])
+def test_an_unreadable_reply_is_a_planner_failure(content):
+    """The API turns RuntimeError into a 502 "The planner failed", not a 500."""
+    reply = SimpleNamespace(stop_reason="end_turn", stop_details=None, content=content)
+    client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=lambda **kw: reply)))
+    with pytest.raises(RuntimeError, match="no readable plan"):
+        plan_job(MIXED, MATERIALS["6061"], TOOLS, MACHINE, client=client)

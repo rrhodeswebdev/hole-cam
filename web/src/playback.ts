@@ -15,11 +15,11 @@ export function timeline(toolpath: ToolpathEvent[]): Timed[] {
 }
 
 const TOOL_NAMES: Record<ToolInfo['type'], string> = { spot_drill: 'spot drill', drill: 'drill', reamer: 'reamer', tap: 'tap' }
-const toolName = (n: number, info: ToolInfo) => `T${n} · ${info?.diameter} mm ${TOOL_NAMES[info?.type] ?? 'tool'}`
+const toolName = (n: number, info?: ToolInfo) => (info ? `T${n} · ${info.diameter} mm ${TOOL_NAMES[info.type]}` : `T${n}`)
 const VERBS: Record<ToolInfo['type'], string> = { spot_drill: 'Spot drilling', drill: 'Drilling', reamer: 'Reaming', tap: 'Tapping' }
 
 // A plain-words description of each move, e.g. "Drilling hole 4 · peck 2 of 5" or "Pulling out to clear chips".
-export function describeSteps(events: ToolpathEvent[], holes: Hole[], toolInfo: Record<number, ToolInfo>) {
+export function describeSteps(events: ToolpathEvent[], holes: Hole[], toolInfo: Partial<Record<number, ToolInfo>>) {
   const near = (a: number[], b: number[]) => Math.abs(a[0] - b[0]) < 0.01 && Math.abs(a[1] - b[1]) < 0.01
   const holeAt = (p: number[]) => holes.find((h) => near([h.x, h.y], p))
   const key = (e: Move) => `${e.line} ${e.to[0]} ${e.to[1]}`
@@ -29,16 +29,17 @@ export function describeSteps(events: ToolpathEvent[], holes: Hole[], toolInfo: 
   const done: Record<string, number> = {}
   return events.map((e) => {
     const tool = toolName(e.tool, toolInfo[e.tool])
+    const type = toolInfo[e.tool]?.type
     if (e.kind === 'tool_change') return { what: `Tool change: ${tool}`, tool: 'Swapping tools in the spindle' }
     const hole = holeAt(e.to)
     const where = hole ? `hole ${hole.id}` : 'the next position'
     const k = key(e)
     if (e.kind === 'feed' && !down(e)) {
-      return { what: toolInfo[e.tool]?.type === 'tap' ? `Reversing out of ${where}` : `Feeding back out of ${where}`, tool }
+      return { what: type === 'tap' ? `Reversing out of ${where}` : `Feeding back out of ${where}`, tool }
     }
     if (e.kind === 'feed') {
       done[k] = (done[k] ?? 0) + 1
-      const verb = VERBS[toolInfo[e.tool]?.type] ?? 'Drilling'
+      const verb = type ? VERBS[type] : 'Drilling'
       return { what: `${verb} ${where}${feeds[k] > 1 ? ` · peck ${done[k]} of ${feeds[k]}` : ''}`, tool }
     }
     if (!near(e.from, e.to)) return { what: `Moving to ${where}`, tool }
